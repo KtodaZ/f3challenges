@@ -327,7 +327,7 @@ export function CommentThread({ post, comments }: CommentThreadProps) {
                     handleSubmit()
                   }
                 }}
-                placeholder={socialReadOnly ? 'Read-only while viewing another region' : 'Add a comment…'}
+                placeholder={socialReadOnly ? 'Comments are off in this view' : 'Add a comment…'}
                 disabled={socialReadOnly}
                 className="flex-1 bg-transparent text-xs text-white placeholder:text-zinc-500 outline-none"
               />

@@ -15,7 +15,26 @@ import { useRegion } from '@/contexts/RegionContext'
  * superadmin can post and comment here, anyone else is only reading.
  */
 export function ViewingAsBanner() {
-  const { viewingAs, region, setViewingAs, socialReadOnly } = useRegion()
+  const { viewingAs, region, setViewingAs, socialReadOnly, previewChallenge, setPreviewChallenge } = useRegion()
+
+  if (previewChallenge) {
+    return (
+      <div className="sticky top-0 z-40 bg-amber-950 border-b border-amber-500/30 px-4 py-2">
+        <div className="max-w-2xl mx-auto flex items-center gap-3">
+          <p className="flex-1 text-xs text-amber-200 leading-snug">
+            Previewing Day 1 of <span className="font-semibold">{previewChallenge.name}</span>. Nothing is saved.
+          </p>
+          <button
+            onClick={() => setPreviewChallenge(null)}
+            className="shrink-0 text-xs font-semibold text-amber-200 hover:text-amber-100 underline underline-offset-4"
+          >
+            Exit preview
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   if (!viewingAs) return null
 
   return (

@@ -27,6 +27,7 @@ import {
 import {
   getDailyTarget,
   getTodayPT,
+  getNextChallenge,
   getDayNumber,
   getTotalDays,
   getMilestoneDays,
@@ -77,6 +78,7 @@ import { TrophyTrackCard } from '@/components/home/TrophyTrackCard'
 import { syncChallengeTrophy, trophyAmount } from '@/lib/trophies'
 import { useAchievementEngine } from '@/hooks/useAchievementEngine'
 import { useRegion } from '@/contexts/RegionContext'
+import { useAdminMode } from '@/contexts/AdminModeContext'
 import { useCurrentChallenge, usePastChallenges } from '@/hooks/useChallenge'
 import {
   buildMilestoneCelebration,
@@ -206,7 +208,55 @@ function Spinner() {
 // ─── No Active Challenge ──────────────────────────────────────────────────────
 
 function NoChallengeView() {
-  const { region } = useRegion()
+  const { region, regionId, setPreviewChallenge } = useRegion()
+  const { isAdmin, role, regionIds } = useAdminMode()
+  const next = getNextChallenge(regionId)
+
+  if (next) {
+    const daysAway = Math.round(
+      (Date.parse(next.startDate) - Date.parse(getTodayPT())) / 86_400_000
+    )
+    const starts = new Date(next.startDate + 'T00:00:00').toLocaleDateString('en-US', {
+      weekday: 'long', month: 'long', day: 'numeric',
+    })
+    const dayOne = getDailyTarget(next, next.startDate)
+    const canPreview = isAdmin && (role === 'superadmin' || regionIds.includes(regionId))
+
+    return (
+      <div className="flex flex-col items-center justify-center min-h-dvh px-6 text-center">
+        <p className="text-zinc-400 text-sm">Next {region.shortName} challenge</p>
+        <h1 className="mt-2 text-3xl font-extrabold text-white">{next.name}</h1>
+        <p className="mt-2 text-zinc-400 text-sm max-w-xs">{next.tagline}</p>
+        <div className="mt-6 w-full max-w-xs rounded-2xl bg-zinc-900 border border-zinc-800 divide-y divide-zinc-800 text-left text-sm">
+          <div className="flex justify-between gap-4 px-4 py-3">
+            <span className="text-zinc-500">Starts</span>
+            <span className="text-right">
+              <span className="block font-semibold text-white">{starts}</span>
+              <span className="block text-xs text-orange-400">
+                {daysAway === 1 ? 'Tomorrow' : `In ${daysAway} days`}
+              </span>
+            </span>
+          </div>
+          {dayOne && !dayOne.isOpenEnded && !dayOne.isRestDay && (
+            <div className="flex justify-between gap-4 px-4 py-3">
+              <span className="text-zinc-500">Day 1</span>
+              <span className="text-right font-semibold text-white">
+                {dayOne.exercises.map(({ exercise, reps }) => (
+                  <span key={exercise.id} className="block">{exercise.name} × {reps}{exercise.unit === 'seconds' ? 's' : ''}</span>
+                ))}
+              </span>
+            </div>
+          )}
+        </div>
+        {canPreview && (
+          <Button className="mt-6" variant="secondary" onClick={() => setPreviewChallenge(next.id)}>
+            Preview Day 1
+          </Button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col items-center justify-center min-h-dvh px-6 text-center gap-4">
       <div className="text-5xl">🏋️</div>

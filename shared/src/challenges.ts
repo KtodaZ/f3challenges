@@ -689,6 +689,16 @@ export function getCurrentChallenge(regionId: string): ChallengeTemplate | undef
   return getChallengeForDate(getTodayPT(), regionId)
 }
 
+/** The next challenge a region has lined up after `today`, or undefined. */
+export function getNextChallenge(
+  regionId: string,
+  today: string = getTodayPT(),
+): ChallengeTemplate | undefined {
+  return challengesForRegion(regionId)
+    .filter(c => c.startDate > today)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
+}
+
 /** Lookup by id, deliberately not region-scoped — used to resolve a challenge
  *  a user already has a badge or log for. */
 export function getChallengeById(id: string): ChallengeTemplate | undefined {
@@ -841,8 +851,25 @@ export function getMonthlyTotal(challenge: ChallengeTemplate): number {
   }, 0)
 }
 
+let todayOverride: string | null = null
+
+/**
+ * Makes `getTodayPT()` report another date, so the app renders an upcoming
+ * challenge as if it had started. Browser only, and only for a challenge
+ * preview (see RegionContext), which also turns writes off. Never call this on
+ * the server: it's module state, shared by every request.
+ */
+export function setTodayOverride(date: string | null): void {
+  todayOverride = date
+}
+
 /** Returns today's date as YYYY-MM-DD in PT timezone. */
 export function getTodayPT(): string {
+  return todayOverride ?? realTodayPT()
+}
+
+/** The actual PT date, even during a challenge preview. */
+export function realTodayPT(): string {
   return new Date()
     .toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
 }

@@ -21,6 +21,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-16',
     changes: [
       'Added the F3 SacTown MABA challenge.',
+      'Between challenges, the home screen now shows what\'s coming up next and the day it starts.',
     ],
   },
   {
