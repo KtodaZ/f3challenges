@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import { getTodayPT } from '@f3-bedrock/shared'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -188,7 +189,7 @@ export function calculateStreak(sortedDates: string[], restDates: string[] = [])
 
   // Streak is alive if every non-rest day between the last log (exclusive) and today
   // (exclusive — today can be pending) was also logged.
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
+  const today = getTodayPT()
   const last  = sortedDates[sortedDates.length - 1]
   let alive = true
   let d = nextDay(last)
@@ -202,7 +203,7 @@ export function calculateStreak(sortedDates: string[], restDates: string[] = [])
 
 /** Progress through the month as a percentage (0–100). */
 export function monthProgress(startDate: string, endDate: string): number {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
+  const today = getTodayPT()
   if (today < startDate) return 0
   if (today > endDate)   return 100
   const start  = new Date(startDate + 'T00:00:00')

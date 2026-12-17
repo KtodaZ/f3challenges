@@ -62,6 +62,9 @@ let activeRegionId: string = DEFAULT_REGION_ID
  * - `readonly` — previewing with no writes at all; the state anyone who isn't a
  *   confirmed superadmin lands in, and where preview starts until the admin
  *   check comes back.
+ * - `preview` — looking at a challenge that hasn't started. No writes: the app
+ *   is pretending it's a future date, so a log would land on a day that hasn't
+ *   happened and a badge could be awarded for it.
  *
  * The composer and log controls follow the same split in the UI, and
  * ReadOnlyRegionError is surfaced as a toast by CrashCapture, so a missed
@@ -78,7 +81,7 @@ let activeRegionId: string = DEFAULT_REGION_ID
  * accidentally logging into someone else's region, which is a mistake that is
  * easy to make and tedious to undo.
  */
-export type RegionWriteScope = 'own' | 'social' | 'readonly'
+export type RegionWriteScope = 'own' | 'social' | 'readonly' | 'preview'
 
 let writeScope: RegionWriteScope = 'own'
 
@@ -97,13 +100,21 @@ export function getRegionWriteScope(): RegionWriteScope {
   return writeScope
 }
 
+function assertNotPreviewing(): void {
+  if (writeScope === 'preview') {
+    throw new ReadOnlyRegionError("This is a preview, so nothing is saved.")
+  }
+}
+
 /** Guards anything that counts toward a challenge, or that describes a PAX. */
 function assertWritable(): void {
+  assertNotPreviewing()
   if (writeScope !== 'own') throw new ReadOnlyRegionError()
 }
 
 /** Guards feed activity, which a visiting superadmin is allowed to take part in. */
 function assertSocialWritable(): void {
+  assertNotPreviewing()
   if (writeScope === 'readonly') {
     throw new ReadOnlyRegionError("You're viewing another region — switch back to your own to post.")
   }

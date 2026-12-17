@@ -1,10 +1,13 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
-import { getStoredRegionId, setStoredRegionId, clearStoredRegionId, getCachedUser } from '@/lib/storage'
-import { DEFAULT_REGION_ID, isValidRegionId, resolveRegion } from '@/lib/challenges'
+import { createContext, Fragment, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
+import { getStoredRegionId, setStoredRegionId, clearStoredRegionId, getCachedUser, getCurrentUserId } from '@/lib/storage'
+import {
+  DEFAULT_REGION_ID, isValidRegionId, resolveRegion,
+  challengeBelongsToRegion, challengeRegionIds, getChallengeById, realTodayPT, setTodayOverride,
+} from '@/lib/challenges'
 import { setActiveRegionId, setRegionWriteScope } from '@/lib/firestore'
-import type { Region, User } from '@/types'
+import type { ChallengeTemplate, Region, User } from '@/types'
 
 interface RegionContextValue {
   /** Always a valid region id — falls back to Bedrock rather than rendering
@@ -31,6 +34,12 @@ interface RegionContextValue {
    */
   viewingAs: string | null
   setViewingAs: (regionId: string | null) => void
+  /**
+   * An upcoming challenge being previewed: the app runs as if it were the
+   * challenge's first day, with every write refused. Null when off.
+   */
+  previewChallenge: ChallengeTemplate | null
+  setPreviewChallenge: (challengeId: string | null) => void
   /** True while previewing another region. Controls that *log* should be
    *  disabled on this — the write helpers refuse regardless, but a disabled
    *  button explains itself and a rejected promise doesn't. */
@@ -55,6 +64,44 @@ interface RegionContextValue {
 /** sessionStorage, not localStorage: previewing another region should end when
  *  the tab does, rather than leaving someone silently parked in Sactown. */
 const VIEW_AS_KEY = 'f3_view_as_region'
+const PREVIEW_KEY = 'f3_preview_challenge'
+
+/** Only challenges that haven't started can be previewed. Once one is live the
+ *  real app is the thing to look at, and a stale preview would block logging. */
+function upcomingChallenge(id: string | null): ChallengeTemplate | null {
+  const challenge = id ? getChallengeById(id) : undefined
+  return challenge && challenge.startDate > realTodayPT() ? challenge : null
+}
+
+/**
+ * The challenge to preview on load: a `?preview=` link, else one already in
+ * progress in this tab. The param is dropped from the URL so that leaving the
+ * preview and refreshing doesn't walk straight back into it.
+ *
+ * Needs a signed-in PAX: onboarding writes, and a preview refuses writes.
+ */
+function consumePreview(): ChallengeTemplate | null {
+  const url = new URL(window.location.href)
+  const param = url.searchParams.get('preview')
+  if (param !== null) {
+    url.searchParams.delete('preview')
+    window.history.replaceState(window.history.state, '', url)
+  }
+  if (!getCurrentUserId()) return null
+  return upcomingChallenge(param) ?? upcomingChallenge(sessionStorage.getItem(PREVIEW_KEY))
+}
+
+/** The module-level half of a preview. Called before React re-renders, so the
+ *  first render and its effects already see the date and the write lock. */
+function applyPreview(challenge: ChallengeTemplate | null): void {
+  setTodayOverride(challenge?.startDate ?? null)
+  if (challenge) {
+    setRegionWriteScope('preview')
+    sessionStorage.setItem(PREVIEW_KEY, challenge.id)
+  } else {
+    sessionStorage.removeItem(PREVIEW_KEY)
+  }
+}
 
 const RegionContext = createContext<RegionContextValue | null>(null)
 
@@ -90,17 +137,27 @@ export function RegionProvider({ children }: { children: ReactNode }) {
     ready: false,
   })
   const [viewingAs, setViewingAsState] = useState<string | null>(null)
+  const [previewChallenge, setPreviewChallengeState] = useState<ChallengeTemplate | null>(null)
   const [socialAllowed, setSocialAllowed] = useState(false)
 
   useEffect(() => {
     const { regionId, chosen } = resolveRegionId()
-    const preview = sessionStorage.getItem(VIEW_AS_KEY)
-    const active = isValidRegionId(preview) ? preview! : regionId
+    const challenge = consumePreview()
+    applyPreview(challenge)
+    const viewAs = sessionStorage.getItem(VIEW_AS_KEY)
+    let active = isValidRegionId(viewAs) ? viewAs! : regionId
+    // A link to another region's challenge has to show that region too. The
+    // admin check ends it for anyone who isn't a superadmin.
+    if (challenge && !challengeBelongsToRegion(challenge, active)) {
+      active = challengeRegionIds(challenge)[0]
+      sessionStorage.setItem(VIEW_AS_KEY, active)
+    }
 
     if (chosen) setStoredRegionId(regionId)
     setActiveRegionId(active)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState({ regionId, chosen, ready: true })
+    setPreviewChallengeState(challenge)
     // Restores an in-progress preview across a reload within the same tab.
     if (active !== regionId) setViewingAsState(active)
   }, [])
@@ -111,9 +168,17 @@ export function RegionProvider({ children }: { children: ReactNode }) {
   // between a handler and the effect that follows it.
   useEffect(() => {
     setRegionWriteScope(
-      viewingAs === null ? 'own' : socialAllowed ? 'social' : 'readonly'
+      previewChallenge ? 'preview'
+        : viewingAs === null ? 'own'
+        : socialAllowed ? 'social' : 'readonly'
     )
-  }, [viewingAs, socialAllowed])
+  }, [viewingAs, socialAllowed, previewChallenge])
+
+  const setPreviewChallenge = useCallback((challengeId: string | null) => {
+    const challenge = upcomingChallenge(challengeId)
+    applyPreview(challenge)
+    setPreviewChallengeState(challenge)
+  }, [])
 
   const setRegion = useCallback((regionId: string) => {
     if (!isValidRegionId(regionId)) return
@@ -124,11 +189,12 @@ export function RegionProvider({ children }: { children: ReactNode }) {
     // reads showing one region, writes stamping another.
     sessionStorage.removeItem(VIEW_AS_KEY)
     setViewingAsState(null)
+    setPreviewChallenge(null)
     // Keep the write path in lock step with the read path, so a doc created
     // right after a region switch lands in the region the user is looking at.
     setActiveRegionId(regionId)
     setState({ regionId, chosen: true, ready: true })
-  }, [])
+  }, [setPreviewChallenge])
 
   /**
    * Enter or leave admin preview of another region.
@@ -155,7 +221,9 @@ export function RegionProvider({ children }: { children: ReactNode }) {
 
     setActiveRegionId(active)
     setViewingAsState(next)
-  }, [state.regionId])
+    // The previewed challenge belongs to the region being left.
+    setPreviewChallenge(null)
+  }, [state.regionId, setPreviewChallenge])
 
   const grantSocialWrites = useCallback((allowed: boolean) => {
     setSocialAllowed(allowed)
@@ -166,10 +234,11 @@ export function RegionProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem(VIEW_AS_KEY)
     setActiveRegionId(DEFAULT_REGION_ID)
     setViewingAsState(null)
+    setPreviewChallenge(null)
     // Whoever signs in next is a different person until proven otherwise.
     setSocialAllowed(false)
     setState({ regionId: DEFAULT_REGION_ID, chosen: false, ready: true })
-  }, [])
+  }, [setPreviewChallenge])
 
   return (
     <RegionContext.Provider
@@ -184,12 +253,17 @@ export function RegionProvider({ children }: { children: ReactNode }) {
         clearRegion,
         viewingAs,
         setViewingAs,
-        readOnly: viewingAs !== null,
-        socialReadOnly: viewingAs !== null && !socialAllowed,
+        previewChallenge,
+        setPreviewChallenge,
+        readOnly: viewingAs !== null || previewChallenge !== null,
+        socialReadOnly: previewChallenge !== null || (viewingAs !== null && !socialAllowed),
         grantSocialWrites,
       }}
     >
-      {children}
+      {/* Remounts the app on entering or leaving a preview. Dates are read all
+          over the tree, mostly inside memos keyed on region, so a fresh mount is
+          what guarantees nothing keeps rendering the other date. */}
+      <Fragment key={previewChallenge?.id ?? 'live'}>{children}</Fragment>
     </RegionContext.Provider>
   )
 }

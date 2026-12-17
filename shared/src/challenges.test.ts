@@ -1,7 +1,12 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect } from 'vitest'
 import type { ChallengeTemplate } from './types'
 import {
   getChallengeForDate,
+  getCurrentChallenge,
+  getNextChallenge,
+  getTodayPT,
+  realTodayPT,
+  setTodayOverride,
   getChallengeById,
   challengesForRegion,
   challengeBelongsToRegion,
@@ -147,6 +152,33 @@ describe('getChallengeForDate', () => {
 })
 
 // ─── Region scoping ───────────────────────────────────────────────────────────
+
+describe('getNextChallenge', () => {
+  it('finds the next challenge for the region, and stops once it starts', () => {
+    expect(getNextChallenge('sactown', '2026-12-16')?.id).toBe('2027-sactown-maba')
+    expect(getNextChallenge('sactown', '2026-12-31')?.id).toBe('2027-sactown-maba')
+    expect(getNextChallenge('sactown', '2027-01-01')).toBeUndefined()
+  })
+
+  it('picks the soonest and ignores other regions', () => {
+    expect(getNextChallenge('sactown', '2026-04-15')?.id).toBe('aug-2026-sactown')
+    expect(getNextChallenge('bedrock', '2026-12-16')?.id).not.toBe('2027-sactown-maba')
+  })
+})
+
+describe('setTodayOverride', () => {
+  afterEach(() => setTodayOverride(null))
+
+  it('moves the current challenge but leaves the real date readable', () => {
+    const real = realTodayPT()
+    setTodayOverride('2027-01-01')
+    expect(getTodayPT()).toBe('2027-01-01')
+    expect(getCurrentChallenge('sactown')?.id).toBe('2027-sactown-maba')
+    expect(realTodayPT()).toBe(real)
+    setTodayOverride(null)
+    expect(getTodayPT()).toBe(real)
+  })
+})
 
 describe('region scoping', () => {
   it('treats a challenge with no regionIds as Bedrock-only', () => {
