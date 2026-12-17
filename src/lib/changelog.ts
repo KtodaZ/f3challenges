@@ -18,6 +18,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-16',
+    changes: [
+      'Added the F3 SacTown MABA challenge.',
+    ],
+  },
+  {
     date: '2026-10-11',
     changes: [
       'The app is now open source. Find **Open Source** in Settings to see the code on GitHub, report a bug, or pitch in.',
