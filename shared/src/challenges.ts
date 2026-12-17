@@ -648,7 +648,7 @@ export const CHALLENGES: ChallengeTemplate[] = [
     startDate: '2027-01-01',
     endDate: '2027-01-31',
     exercises: [
-      { id: 'burbee', name: 'Burpee', shortName: 'Burpee' },
+      { id: 'burpee', name: 'Burpee', shortName: 'Burpee' },
     ],
     weeklyTiers: [
       { startDay: 1, endDay: 31, targets: [{ exerciseId: 'burpee', amount: 100 }] },
