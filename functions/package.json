@@ -2,11 +2,11 @@
   "name": "f3-bedrock-functions",
   "version": "1.0.0",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "lib/index.js",
   "scripts": {
-    "build": "tsc --noEmit && esbuild src/index.ts --bundle --platform=node --target=node20 --outfile=lib/index.js --external:firebase-admin --external:firebase-functions --external:@google-cloud/functions-framework --alias:@f3-bedrock/shared=../shared/src/index.ts",
+    "build": "tsc --noEmit && esbuild src/index.ts --bundle --platform=node --target=node22 --outfile=lib/index.js --external:firebase-admin --external:firebase-functions --external:@google-cloud/functions-framework --alias:@f3-bedrock/shared=../shared/src/index.ts",
     "typecheck": "tsc --noEmit",
     "serve": "npm run build && firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
