@@ -635,6 +635,25 @@ export const CHALLENGES: ChallengeTemplate[] = [
       { startDay: 1, endDay: 31, targets: [{ exerciseId: 'merkin', amount: 100 }] },
     ],
   },
+  {
+    // F3 Sactown's annual MABA challenge on the app
+    id: '2027-sactown-maba',
+    name: 'Sactown MABA',
+    hashtag: '#SactownMABA',
+    tagline: 'A hundred a day, the Sactown way.',
+    month: 1,
+    year: 2027,
+    regionIds: ['sactown'],
+    type: 'weekly-tiers',
+    startDate: '2027-01-01',
+    endDate: '2027-01-31',
+    exercises: [
+      { id: 'burpee', name: 'Burpee', shortName: 'Burpee' },
+    ],
+    weeklyTiers: [
+      { startDay: 1, endDay: 31, targets: [{ exerciseId: 'burpee', amount: 100 }] },
+    ],
+  },
 ]
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
