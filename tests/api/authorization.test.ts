@@ -69,17 +69,20 @@ describe('GET /api/admin/users', () => {
 
   it('carries per-PAX activity stats', async () => {
     // Guards the dailyLogs roll-up, which is the only non-trivial logic here.
+    // Relative dates: the endpoint only counts the last 90 days, so fixed ones expire.
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86400_000).toISOString().slice(0, 10)
+    const latest = daysAgo(1)
     const { adminDb } = await import('@/lib/firebase-admin')
     await adminDb.collection('dailyLogs').doc('l1')
-      .set({ userId: 'pax-bedrock', date: '2026-08-01' })
+      .set({ userId: 'pax-bedrock', date: daysAgo(3) })
     await adminDb.collection('dailyLogs').doc('l2')
-      .set({ userId: 'pax-bedrock', date: '2026-08-03' })
+      .set({ userId: 'pax-bedrock', date: latest })
 
     const res = await listUsers(req('GET', '/api/admin/users', { token: asCaller(BEDROCK_UID) }))
     const { users } = await json<{ users: (UserRow & { logCount: number; lastActiveDate?: string })[] }>(res)
 
     expect(users[0].logCount).toBe(2)
-    expect(users[0].lastActiveDate).toBe('2026-08-03')
+    expect(users[0].lastActiveDate).toBe(latest)
   })
 })
 
