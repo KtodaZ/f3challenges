@@ -170,17 +170,17 @@ Both are append-only and never pruned. Small and cheap, but unbounded. A schedul
 
 ---
 
-## 14. Local rules tests need JDK 21
+## 14. Local rules tests need JDK 25
 
 **Where:** `pnpm test:rules`.
 
-The Firestore emulator needs JDK 21+; the default JDK on this machine is 18, so locally the suite needs:
+The Firestore emulator (firebase-tools 16) needs JDK 25+; the default JDK on this machine is 18, so locally the suite needs:
 
 ```bash
-JAVA_HOME=/opt/homebrew/opt/openjdk@21 pnpm test:rules
+JAVA_HOME=/opt/homebrew/opt/openjdk@25 pnpm test:rules
 ```
 
-CI pins Java 21, so this is a local-dev papercut only. The override isn't baked into the npm script because it's macOS/Homebrew-specific.
+CI pins Java 25, so this is a local-dev papercut only. The override isn't baked into the npm script because it's macOS/Homebrew-specific.
 
 ---
 
