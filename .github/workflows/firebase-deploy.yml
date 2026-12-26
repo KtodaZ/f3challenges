@@ -8,8 +8,10 @@ on:
     branches:
       - main
     paths:
-      - 'functions/src/**'
-      - 'shared/src/**'
+      # Whole folders, so dependency and lockfile updates go live too.
+      - 'functions/**'
+      - 'shared/**'
+      - 'firebase.json'
       - 'firestore.rules'
       - 'firestore.indexes.json'
       - 'storage.rules'
