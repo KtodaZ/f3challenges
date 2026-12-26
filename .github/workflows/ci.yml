@@ -21,16 +21,16 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
 
       # The Firestore emulator is a Java process. Ubuntu runners ship a JDK, but
-      # pin it — the emulator needs 21+ and fails with an unhelpful error on 17.
+      # pin it — the emulator needs 25+ (firebase-tools 16) and fails with an unhelpful error on older JDKs.
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
 
       - name: Install
         run: pnpm install --frozen-lockfile

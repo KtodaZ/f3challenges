@@ -8,7 +8,7 @@ Thanks for pitching in. This app runs the monthly fitness challenges for a few F
 
 ## Running it locally
 
-You need Node 20+, pnpm 10, and your own Firebase project (Firestore, Cloud Messaging, Storage). Java 21+ is only needed for the emulator tests.
+You need Node 22+, pnpm 10, and your own Firebase project (Firestore, Cloud Messaging, Storage). Java 25+ is only needed for the emulator tests.
 
 ```bash
 pnpm install
